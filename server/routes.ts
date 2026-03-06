@@ -6,17 +6,30 @@ import { z } from "zod";
 import OpenAI from "openai";
 
 const openai = new OpenAI({
-  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
-  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+  apiKey: process.env.OPENROUTER_API_KEY,
+  baseURL: process.env.OPENROUTER_BASE_URL,
 });
+
+if (!process.env.OPENROUTER_API_KEY) {
+  console.error("Missing OPENROUTER_API_KEY in Replit Secrets");
+}
+
+if (!process.env.OPENROUTER_BASE_URL) {
+  console.error("Missing OPENROUTER_BASE_URL in Replit Secrets");
+}
+
+if (!process.env.OPENROUTER_REWRITE_MODEL) {
+  console.warn(
+    "Missing OPENROUTER_REWRITE_MODEL, falling back to openrouter/free",
+  );
+}
 
 export async function registerRoutes(
   httpServer: Server,
-  app: Express
+  app: Express,
 ): Promise<Server> {
-  
   // -- Resumes --
-  
+
   app.get(api.resumes.list.path, async (req, res) => {
     const allResumes = await storage.getResumes();
     res.json(allResumes);
@@ -51,10 +64,10 @@ export async function registerRoutes(
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
-      
+
       const input = api.resumes.update.input.parse(req.body);
       const updated = await storage.updateResume(id, input);
-      
+
       if (!updated) {
         return res.status(404).json({ message: "Resume not found" });
       }
@@ -70,11 +83,10 @@ export async function registerRoutes(
   app.delete(api.resumes.delete.path, async (req, res) => {
     const id = parseInt(req.params.id);
     if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
-    
+
     await storage.deleteResume(id);
     res.status(204).send();
   });
-
 
   // -- Jobs --
 
@@ -100,10 +112,10 @@ export async function registerRoutes(
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
-      
+
       const input = api.jobs.update.input.parse(req.body);
       const updated = await storage.updateJob(id, input);
-      
+
       if (!updated) {
         return res.status(404).json({ message: "Job not found" });
       }
@@ -119,28 +131,31 @@ export async function registerRoutes(
   app.delete(api.jobs.delete.path, async (req, res) => {
     const id = parseInt(req.params.id);
     if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
-    
+
     await storage.deleteJob(id);
     res.status(204).send();
   });
-
 
   // -- AI Features --
 
   app.post(api.ai.rewrite.path, async (req, res) => {
     try {
       const input = api.ai.rewrite.input.parse(req.body);
-      
-      let systemPrompt = "You are an expert resume writer. Rewrite the text to sound more professional and impactful. Do not return any other conversational text, only the rewritten text.";
-      
-      if (input.tone === 'concise') {
+
+      let systemPrompt =
+        "You are an expert resume writer. Rewrite the text to sound more professional and impactful. Return only the rewritten text. Do not add quotation marks, labels, bullets, markdown, or conversational text.";
+
+      if (input.tone === "concise") {
         systemPrompt += " Make it very brief, concise, and to the point.";
-      } else if (input.tone === 'recruiter-friendly') {
-        systemPrompt += " Highlight measurable results and focus on clarity for recruiters.";
-      } else if (input.tone === 'ATS-friendly') {
-        systemPrompt += " Incorporate likely industry keywords and avoid complex formatting.";
-      } else if (input.tone === 'leadership-focused') {
-        systemPrompt += " Emphasize leadership, strategic vision, mentoring, and team impact.";
+      } else if (input.tone === "recruiter-friendly") {
+        systemPrompt +=
+          " Highlight measurable results and focus on clarity for recruiters.";
+      } else if (input.tone === "ATS-friendly") {
+        systemPrompt +=
+          " Incorporate likely industry keywords and avoid complex formatting.";
+      } else if (input.tone === "leadership-focused") {
+        systemPrompt +=
+          " Emphasize leadership, strategic vision, mentoring, and team impact.";
       }
 
       let userPrompt = `Text to rewrite: "${input.text}"`;
@@ -149,30 +164,33 @@ export async function registerRoutes(
       }
 
       const response = await openai.chat.completions.create({
-        model: "gpt-5.1",
+        model: process.env.OPENROUTER_REWRITE_MODEL || "openrouter/free",
         messages: [
           { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt }
+          { role: "user", content: userPrompt },
         ],
         temperature: 0.7,
       });
 
-      const rewrittenText = response.choices[0]?.message?.content?.trim() || input.text;
-      
+      const rewrittenText =
+        response.choices[0]?.message?.content?.trim() || input.text;
+
       res.json({ rewrittenText });
     } catch (err) {
       if (err instanceof z.ZodError) {
         return res.status(400).json({ message: err.errors[0].message });
       }
       console.error("AI Rewrite error:", err);
-      res.status(500).json({ message: "Internal server error during AI rewrite" });
+      res
+        .status(500)
+        .json({ message: "Internal server error during AI rewrite" });
     }
   });
 
   app.post(api.ai.extractJobFromEmail.path, async (req, res) => {
     try {
       const input = api.ai.extractJobFromEmail.input.parse(req.body);
-      
+
       const systemPrompt = `You are a helpful assistant that extracts job application details from email content.
       Extract the following information and output ONLY valid JSON using the given schema:
       {
@@ -186,26 +204,29 @@ export async function registerRoutes(
       Do not include markdown blocks or any other text.`;
 
       const response = await openai.chat.completions.create({
-        model: "gpt-5.1",
+        model: process.env.OPENROUTER_REWRITE_MODEL || "openrouter/free",
         messages: [
           { role: "system", content: systemPrompt },
-          { role: "user", content: `Email content:\n${input.emailContent}` }
+          { role: "user", content: `Email content:\n${input.emailContent}` },
         ],
-        response_format: { type: "json_object" }
+        response_format: { type: "json_object" },
       });
 
-      const extractedData = JSON.parse(response.choices[0]?.message?.content || "{}");
-      
+      const extractedData = JSON.parse(
+        response.choices[0]?.message?.content || "{}",
+      );
+
       res.json(extractedData);
     } catch (err) {
       if (err instanceof z.ZodError) {
         return res.status(400).json({ message: err.errors[0].message });
       }
       console.error("AI Job Extraction error:", err);
-      res.status(500).json({ message: "Internal server error during job extraction" });
+      res
+        .status(500)
+        .json({ message: "Internal server error during job extraction" });
     }
   });
-
 
   // Seed Database (Basic realistic seed)
   const existingResumes = await storage.getResumes();
@@ -218,9 +239,10 @@ export async function registerRoutes(
           fullName: "Alex Developer",
           email: "alex@example.com",
           phone: "555-0100",
-          location: "San Francisco, CA"
+          location: "San Francisco, CA",
         },
-        summary: "Passionate fullstack developer with 5 years of experience building scalable web applications.",
+        summary:
+          "Passionate fullstack developer with 5 years of experience building scalable web applications.",
         experience: [
           {
             id: "exp-1",
@@ -228,8 +250,9 @@ export async function registerRoutes(
             position: "Senior Engineer",
             startDate: "Jan 2020",
             endDate: "Present",
-            description: "Led a team of 4 developers to build a real-time collaboration tool using React and Node.js."
-          }
+            description:
+              "Led a team of 4 developers to build a real-time collaboration tool using React and Node.js.",
+          },
         ],
         education: [
           {
@@ -237,11 +260,11 @@ export async function registerRoutes(
             school: "University of Technology",
             degree: "BS Computer Science",
             startDate: "2015",
-            endDate: "2019"
-          }
+            endDate: "2019",
+          },
         ],
-        skills: ["TypeScript", "React", "Node.js", "PostgreSQL", "AWS"]
-      }
+        skills: ["TypeScript", "React", "Node.js", "PostgreSQL", "AWS"],
+      },
     });
   }
 
@@ -253,7 +276,7 @@ export async function registerRoutes(
       status: "interviewing",
       dateApplied: "2024-03-01",
       source: "LinkedIn",
-      notes: "First round interview scheduled for next Tuesday."
+      notes: "First round interview scheduled for next Tuesday.",
     });
     await storage.createJob({
       company: "Startup Co",
@@ -261,7 +284,7 @@ export async function registerRoutes(
       status: "applied",
       dateApplied: "2024-03-05",
       source: "Company Career Page",
-      notes: ""
+      notes: "",
     });
   }
 
