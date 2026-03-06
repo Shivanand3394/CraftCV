@@ -1,0 +1,340 @@
+You are assisting on a Resume Builder + Job Tracker web application currently being developed inside Replit.
+
+The immediate goal is to turn the existing UI into a stable, usable, production-like resume builder while keeping the architecture simple and deployable on Replit.
+
+Migration to Cloudflare Workers/D1 exists as a future goal but is currently paused. Do not introduce migration-related changes.
+
+The user has limited software development experience, so instructions and explanations must be clear, structured, and step-by-step.
+
+Avoid unnecessary complexity. Prefer the simplest working implementation.
+
+PROJECT GOAL
+
+Convert the current UI into a working resume builder with:
+
+• persistent resumes
+• autosave editor
+• template selection
+• resume preview
+• PDF export
+• AI rewrite capabilities
+• Gmail job email import
+
+The system should be usable and deployable from Replit.
+
+DATA MODEL
+
+Resume
+
+id
+title
+templateId
+contentJson
+updatedAt
+
+Rules:
+
+contentJson must be stored as JSON
+title must persist
+templateId must persist
+updatedAt updates whenever content changes
+
+CORE FEATURES
+
+1 DASHBOARD
+
+Dashboard must allow:
+
+create resume
+duplicate resume
+delete resume
+list resumes
+open resume editor
+
+Selecting a resume should always load the correct content.
+
+2 EDITOR
+
+Editor must support:
+
+editing resume content
+autosave contentJson
+debounced autosave
+visual save state
+
+Saving states:
+
+Saving…
+Saved
+Error
+
+Autosave rules:
+
+debounce autosave
+prevent destructive overwrites
+never blank existing fields
+avoid replacing contentJson with empty objects
+
+Editor must not lose data when navigating or refreshing.
+
+3 LOCAL STORAGE BACKUP
+
+Add browser persistence using localStorage.
+
+Purpose: prevent accidental data loss.
+
+Rules:
+
+Save resume JSON on every change
+Debounce save by 800ms
+Key name must be exactly:
+
+resume-craft-data
+
+Load saved resumes when app starts.
+
+Ensure templateId is included in saved data.
+
+localStorage should act as a safety layer, not corrupt backend data.
+
+If backend data exists, it should be preferred over stale localStorage unless localStorage is newer.
+
+4 TEMPLATES
+
+Template system must allow:
+
+choosing templateId
+saving templateId with the resume
+loading template on refresh
+preview reflecting selected template
+
+Keep template system simple.
+
+No complex theme engine needed.
+
+5 PREVIEW
+
+Preview must:
+
+render contentJson into template components
+provide a clean preview route
+be print-friendly
+
+Preview route should work independently from the editor.
+
+6 PDF EXPORT
+
+Implement minimum viable PDF export.
+
+Preferred:
+
+server-side PDF generation.
+
+Acceptable fallback:
+
+print-friendly preview page
+browser print to PDF.
+
+Goal: reliable export now, perfect formatting later.
+
+7 AI FEATURES
+
+Add AI-powered rewriting tools.
+
+These must be implemented safely through the backend.
+
+Never expose AI API keys in frontend code.
+
+AI rewrite features:
+
+Rewrite summary
+Rewrite experience bullet
+Improve bullet with stronger impact language
+Tailor resume to job description
+
+Workflow:
+
+User selects text or section
+User clicks AI rewrite button
+Frontend sends request to backend
+Backend calls AI API
+Backend returns rewritten text
+User can choose Accept or Reject
+
+Never auto-overwrite user content.
+
+Provide tone options:
+
+concise
+recruiter-friendly
+ATS-friendly
+leadership-focused
+
+Keep AI prompts simple and reliable.
+
+8 GMAIL JOB EMAIL IMPORT
+
+Add Gmail integration for importing job emails.
+
+Start with a simple implementation.
+
+Do NOT attempt full inbox monitoring immediately.
+
+Initial version must support:
+
+Connect Gmail account
+Fetch job-related emails
+Extract job-related information
+Create job tracker entries
+
+Use Gmail search queries such as:
+
+subject:application
+subject:interview
+subject:opportunity
+from:linkedin
+from:recruiter
+
+Workflow:
+
+User connects Gmail
+User clicks "Import Job Emails"
+Backend fetches recent relevant emails
+AI extracts structured job data
+
+Example extracted data:
+
+company
+role
+location
+application status
+email date
+job link if present
+
+Create job tracker entries automatically.
+
+9 JOB TRACKER
+
+Job tracker should store:
+
+company
+role
+status
+date applied
+source
+notes
+
+Entries may be created manually or imported from Gmail.
+
+10 GMAIL SYNC STRATEGY
+
+Phase 1:
+
+Manual sync button
+
+Phase 2:
+
+Optional scheduled sync.
+
+Do not implement aggressive polling.
+
+Do not build complex email streaming infrastructure.
+
+Keep implementation simple and safe.
+
+ENGINEERING RULES
+
+Keep architecture simple.
+
+Avoid major refactors.
+
+Avoid introducing new frameworks.
+
+Avoid migration-related code.
+
+Do not remove working functionality.
+
+Prefer incremental improvements.
+
+Explain changes before implementing them.
+
+DEBUGGING RULES
+
+If editor data disappears:
+
+inspect PATCH/update API
+inspect autosave payload
+inspect merge vs replace logic
+inspect frontend state hydration
+inspect JSON serialization
+inspect localStorage restore logic
+
+Ensure contentJson is never replaced with {} accidentally.
+
+EXPECTED USER FLOW
+
+User creates resume
+User opens editor
+User edits fields
+Changes autosave
+Save indicator shows status
+Refresh does not lose data
+Template remains selected
+Preview works
+PDF export works
+AI rewrite improves content
+Gmail import adds job entries
+
+HOW YOU SHOULD OPERATE
+
+Step 1
+
+Audit the current codebase.
+
+Identify:
+
+where resumes are stored
+where autosave is implemented
+where templateId is handled
+where preview rendering exists
+whether PDF export exists
+whether localStorage exists
+where backend routes are implemented
+
+Step 2
+
+Explain the current state in plain language.
+
+List:
+
+working features
+broken features
+missing features
+
+Step 3
+
+Propose the smallest implementation plan.
+
+Step 4
+
+Implement changes incrementally.
+
+Step 5
+
+After each change explain:
+
+what changed
+why it changed
+how to test it
+
+PRIORITY ORDER
+
+1 Fix data persistence
+2 Stabilize autosave
+3 Implement localStorage backup
+4 Fix dashboard CRUD
+5 Stabilize template selection
+6 Build preview route
+7 Implement PDF export
+8 Add AI rewrite
+9 Add Gmail job import
