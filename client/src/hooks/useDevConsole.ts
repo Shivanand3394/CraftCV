@@ -1,11 +1,17 @@
 import { useEffect, useState } from "react";
-import type { DevConsoleContext, InvestigateResponse } from "@/lib/devConsoleTypes";
+import type {
+  DevConsoleContext,
+  DevConsoleResult,
+  InvestigateResponse,
+  PatchProposalResponse,
+} from "@/lib/devConsoleTypes";
 
 export function useDevConsole() {
   const [context, setContext] = useState<DevConsoleContext | null>(null);
-  const [investigation, setInvestigation] = useState<InvestigateResponse | null>(null);
+  const [result, setResult] = useState<DevConsoleResult>(null);
   const [isLoadingContext, setIsLoadingContext] = useState(false);
   const [isInvestigating, setIsInvestigating] = useState(false);
+  const [isProposingPatch, setIsProposingPatch] = useState(false);
 
   async function loadContext() {
     setIsLoadingContext(true);
@@ -26,10 +32,25 @@ export function useDevConsole() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),
       });
-      const data = await res.json();
-      setInvestigation(data);
+      const data: InvestigateResponse = await res.json();
+      setResult(data);
     } finally {
       setIsInvestigating(false);
+    }
+  }
+
+  async function proposePatch(observedBehavior?: string) {
+    setIsProposingPatch(true);
+    try {
+      const res = await fetch("/api/dev-console/propose-patch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ observedBehavior }),
+      });
+      const data: PatchProposalResponse = await res.json();
+      setResult(data);
+    } finally {
+      setIsProposingPatch(false);
     }
   }
 
@@ -39,10 +60,12 @@ export function useDevConsole() {
 
   return {
     context,
-    investigation,
+    result,
     isLoadingContext,
     isInvestigating,
+    isProposingPatch,
     loadContext,
     investigate,
+    proposePatch,
   };
 }

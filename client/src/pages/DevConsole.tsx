@@ -6,10 +6,12 @@ import { useDevConsole } from "@/hooks/useDevConsole";
 export default function DevConsole() {
   const {
     context,
-    investigation,
+    result,
     isLoadingContext,
     isInvestigating,
+    isProposingPatch,
     investigate,
+    proposePatch,
   } = useDevConsole();
 
   return (
@@ -25,11 +27,16 @@ export default function DevConsole() {
           </div>
 
           <div className="lg:col-span-1">
-            <ActionPanel onInvestigate={investigate} isInvestigating={isInvestigating} />
+            <ActionPanel
+              onInvestigate={investigate}
+              onProposePatch={() => proposePatch()}
+              isInvestigating={isInvestigating}
+              isProposingPatch={isProposingPatch}
+            />
           </div>
 
           <div className="lg:col-span-1">
-            <ResultPanel result={investigation} />
+            <ResultPanel result={result} />
           </div>
         </div>
       )}

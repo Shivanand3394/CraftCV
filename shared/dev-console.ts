@@ -7,6 +7,7 @@ export type DevConsoleContext = {
 };
 
 export type InvestigateResponse = {
+  type: "investigate";
   reply: string;
   affectedLayers: string[];
   likelyFiles: string[];
@@ -14,8 +15,22 @@ export type InvestigateResponse = {
   risks: string[];
 };
 
+export type PatchProposalResponse = {
+  type: "propose-patch";
+  reply: string;
+  filesToChange: string[];
+  rationale: string[];
+  validationSteps: string[];
+  risks: string[];
+};
+
 export type InvestigateRequest = {
   taskTitle?: string;
+};
+
+export type ProposePatchRequest = {
+  taskTitle?: string;
+  observedBehavior?: string;
 };
 
 export type DevConsoleMessageResponse = {

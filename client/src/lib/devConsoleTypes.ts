@@ -7,9 +7,21 @@ export type DevConsoleContext = {
 };
 
 export type InvestigateResponse = {
+  type: "investigate";
   reply: string;
   affectedLayers: string[];
   likelyFiles: string[];
   nextStep: string;
   risks: string[];
 };
+
+export type PatchProposalResponse = {
+  type: "propose-patch";
+  reply: string;
+  filesToChange: string[];
+  rationale: string[];
+  validationSteps: string[];
+  risks: string[];
+};
+
+export type DevConsoleResult = InvestigateResponse | PatchProposalResponse | null;
