@@ -14,7 +14,7 @@ export default function ResumePreview() {
 
   const content = resume.contentJson as any;
   const tpl = resume.templateId;
-  const density = ((resume as any).layoutDensity || "standard") as LayoutDensity;
+  const density = (content?.settings?.layoutDensity || "standard") as LayoutDensity;
   const densityClasses = getDensityClasses(density);
 
   // Normalized structure ensures skills is always an array

@@ -65,13 +65,15 @@ export default function ResumeEditor() {
     defaultValues: {
       title: "",
       templateId: "modern",
-      layoutDensity: "standard",
       contentJson: {
         personalInfo: { fullName: "", email: "", phone: "", location: "" },
         summary: "",
         experience: [] as any[],
         education: [] as any[],
         skills: [] as string[],
+        settings: {
+          layoutDensity: "standard",
+        },
       },
     },
   });
@@ -135,10 +137,17 @@ export default function ResumeEditor() {
         });
       }
 
+      // Migrate any top-level layoutDensity to contentJson.settings for backward compatibility
+      if ((dataToUse as any).layoutDensity && !content.settings?.layoutDensity) {
+        content.settings = {
+          ...content.settings,
+          layoutDensity: (dataToUse as any).layoutDensity,
+        };
+      }
+
       reset({
         title: dataToUse.title,
         templateId: dataToUse.templateId,
-        layoutDensity: (dataToUse as any).layoutDensity || "standard",
         contentJson: content,
       });
     } else if (!resume && !isLoading && id) {
@@ -153,7 +162,7 @@ export default function ResumeEditor() {
     }
   }, [resume, isLoading, reset, id]);
 
-  // Migration logic for old localStorage keys
+  // Migration logic for old localStorage keys and top-level layoutDensity
   useEffect(() => {
     if (!id) return;
     const oldKey = `resume-craft-data-${id}`;
@@ -168,6 +177,22 @@ export default function ResumeEditor() {
       }
       localStorage.removeItem(oldKey);
     }
+
+    // Migrate top-level layoutDensity from localStorage to contentJson.settings
+    const mainStore = JSON.parse(
+      localStorage.getItem("resume-craft-data") || "{}",
+    );
+    const storedResume = mainStore[id];
+    if (storedResume && storedResume.layoutDensity && !storedResume.contentJson?.settings?.layoutDensity) {
+      storedResume.contentJson = storedResume.contentJson || {};
+      storedResume.contentJson.settings = {
+        ...storedResume.contentJson.settings,
+        layoutDensity: storedResume.layoutDensity,
+      };
+      delete storedResume.layoutDensity;
+      mainStore[id] = storedResume;
+      localStorage.setItem("resume-craft-data", JSON.stringify(mainStore));
+    }
   }, [id]);
 
   // Autosave logic
@@ -180,7 +205,6 @@ export default function ResumeEditor() {
         id,
         title: debouncedData.title,
         templateId: debouncedData.templateId,
-        layoutDensity: debouncedData.layoutDensity,
         contentJson: debouncedData.contentJson,
         updatedAt: new Date().toISOString(),
       };
@@ -306,9 +330,9 @@ export default function ResumeEditor() {
               </SelectContent>
             </Select>
             <Select
-              value={formData.layoutDensity || "standard"}
+              value={formData.contentJson?.settings?.layoutDensity || "standard"}
               onValueChange={(v) =>
-                setValue("layoutDensity", v, { shouldDirty: true })
+                setValue("contentJson.settings.layoutDensity", v, { shouldDirty: true })
               }
             >
               <SelectTrigger className="w-[140px] h-9 rounded-xl font-medium">
