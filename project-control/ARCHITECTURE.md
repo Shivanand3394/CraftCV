@@ -1,170 +1,258 @@
 # CraftCV Architecture
 
-## System Overview
-CraftCV is an Application Process Optimiser web application.
-
-Core features:
-- Resume builder (EnhanceCV/Kickresume style)
+## Project purpose
+CraftCV is an Application Process Optimiser that combines:
+- Resume builder like EnhanceCV/Kickresume
 - Application tracker
-- Job ingestion from Gmail and manual URLs
-- AI job extraction
-- AI scoring (ATS score / Job Match %)
-- Resume tailoring using job + profile
+- Job intake from Gmail and manual URL
+- AI job detail extraction
+- AI scoring of jobs
+- Resume tailoring based on user profile + job profile
+- ATS score and Job Match %
+
+## Core product modules
+1. Resume Builder
+2. Application Tracker
+3. Job Intake
+4. Scoring Engine
+5. Tailoring Engine
 
 ---
 
-# System Layers
+## High-level system shape
+The application is a web app with:
+- frontend UI
+- backend/API
+- shared contracts/schema
+- persistence layer
+- AI service layer
 
-## 1 Frontend
-Responsible for UI and editing flows.
+All changes should be understood in terms of which layer they affect.
 
-Examples:
-- Resume editor
-- Resume preview
-- Application tracker UI
-- Job import UI
+---
 
-Typical bugs:
-- state reset
+## Layer 1: Frontend
+Responsible for:
+- resume editor UI
+- application tracker UI
+- job import UI
+- score/tailoring views
+- form state
+- loading/error states
+- preview and export flows
+
+Typical concerns:
+- state reset bugs
 - stale data after save
+- incorrect hydration of fetched data
 - preview mismatch
-- incorrect payloads
+- bad request payloads
+- rendering inconsistencies
+
+Likely frontend areas:
+- resume editor page/components
+- resume hooks
+- form mapping utilities
+- application tracker pages
+- job import pages
+- preview/template components
 
 ---
 
-## 2 Backend API
+## Layer 2: Backend / API
 Responsible for:
-
-- CRUD operations
+- CRUD routes
 - validation
-- AI orchestration
-- job ingestion
-- scoring requests
-- resume persistence
+- data transformation
+- AI request orchestration
+- persistence calls
+- extraction/scoring/tailoring endpoints
 
-Typical bugs:
-
-- incorrect update mapping
-- response shape mismatch
+Typical concerns:
+- request/response shape mismatch
+- contentJson mapping errors
 - partial updates wiping fields
+- invalid defaults
+- endpoint contract drift
+- unhandled null/undefined cases
+
+Likely backend areas:
+- resume create/get/update routes
+- application CRUD routes
+- job intake/extraction routes
+- scoring routes
+- tailoring routes
+- storage/service layer
 
 ---
 
-## 3 Shared Contracts
-Defines:
-
-- request shapes
-- response shapes
-- resume schema
-- job schema
-- application schema
-
-High risk area for mismatches.
-
----
-
-## 4 Persistence Layer
-Responsible for saving and retrieving:
-
-- resumes
-- applications
-- jobs
-- scores
-
-Typical bugs:
-
-- nested objects overwritten
-- stale reads
-- incomplete updates
-
----
-
-## 5 AI Layer
-
+## Layer 3: Shared contracts / schema
 Responsible for:
+- request/response contracts
+- shared types
+- resume structure definitions
+- application/job entity shapes
+- validation models
 
-- job extraction
-- ATS scoring
-- job match %
+Typical concerns:
+- frontend expects one shape, backend returns another
+- schema changed but mapping not updated
+- optional vs required field mismatch
+- nested content shape drift
+
+This layer is high-risk because small mismatches can create major bugs.
+
+---
+
+## Layer 4: Persistence layer
+Responsible for:
+- database reads/writes
+- serialization/deserialization
+- storing resume content
+- storing applications/jobs/scores
+- loading existing records consistently
+
+Typical concerns:
+- update logic overwriting nested fields
+- stale records returned after save
+- partial persistence of contentJson
+- field defaulting that wipes user-entered values
+
+---
+
+## Layer 5: AI service layer
+Responsible for:
+- job extraction from URL/email/text
+- ATS score / Job Match %
 - tailoring suggestions
+- rewrite logic
 - keyword gap analysis
 
-AI output must always be validated before saving.
+Typical concerns:
+- inconsistent output shape
+- prompt drift
+- missing validation after AI output
+- AI output not normalized before saving
+- confidence not tracked
+
+Important rule:
+AI should help with extraction, scoring, rewriting, and recommendations.
+AI should not be trusted for core state management without validation.
 
 ---
 
-# Main Data Flows
+## Main data flows
 
-## Resume Editing
-
-User edits resume  
-? frontend state updates  
-? save request sent  
-? backend validates and stores  
-? resume fetched again  
-? frontend rehydrates state
+### Resume Builder flow
+User edits resume
+-> frontend form state updates
+-> save/update request sent
+-> backend validates and maps payload
+-> persistence layer stores content
+-> get request rehydrates saved content
+-> frontend loads existing content into editor and preview
 
 Failure points:
-- frontend reset logic
+- frontend reset overwrites fetched data
+- backend update stores incomplete nested object
+- shared contract mismatch
+- stale fetch after save
+
+### Application Tracker flow
+User creates/updates application
+-> frontend sends structured application payload
+-> backend validates and persists
+-> tracker UI reloads latest status/metadata
+
+Failure points:
+- status transitions not normalized
+- missing linked entities
+- inconsistent dates/notes fields
+
+### Manual Job URL intake flow
+User submits job URL
+-> backend fetches/parses source content
+-> AI extraction produces structured job details
+-> normalized job record saved
+-> UI displays parsed result and confidence
+
+Failure points:
+- URL fetch/parsing failure
+- extraction output shape mismatch
+- missing normalization
+- duplicate jobs not detected
+
+### Gmail job intake flow
+System reads emails/job alerts
+-> extracts potential jobs
+-> normalizes and deduplicates
+-> stores job records
+-> links source and confidence
+
+Failure points:
+- parser inconsistency
+- duplicate jobs
+- noisy extraction
+- missing field validation
+
+### Scoring flow
+User profile + resume + job
+-> backend prepares scoring input
+-> AI/deterministic logic computes ATS score and Job Match %
+-> explanation and keyword gap returned
+-> UI displays score and recommendations
+
+Failure points:
+- score not explainable
+- inconsistent scoring inputs
+- missing resume/job normalization
+- frontend assumes unavailable fields
+
+### Tailoring flow
+Base resume + user profile + job details
+-> backend prepares tailoring request
+-> AI generates targeted suggestions or tailored content
+-> result is validated
+-> user previews and optionally saves tailored variant
+
+Failure points:
+- AI output shape mismatch
+- overwriting base resume accidentally
+- no distinction between suggestion and applied change
+
+---
+
+## Current development priority
+1. Resume Builder stability
+2. Application Tracker core stability
+3. Manual job URL intake
+4. Scoring engine
+5. Tailoring engine
+6. Gmail polling later
+
+---
+
+## Reliability rules for implementation
+1. One scoped task at a time
+2. Always identify the affected layer first:
+   - frontend
+   - backend
+   - shared contracts/schema
+   - persistence
+   - AI layer
+3. Prefer minimal fixes over rewrites
+4. Validate all AI output before saving
+5. Do not combine schema changes with unrelated UI fixes unless necessary
+6. Every task must have acceptance criteria and validation steps
+7. Use branch-per-task workflow
+
+---
+
+## Current active stability concern
+Resume editor persistence and save/reload stability.
+
+Primary suspected layers:
+- frontend hydration/reset logic
 - backend update mapping
-- schema mismatch
-
----
-
-## Application Tracking
-
-User adds application  
-? frontend sends payload  
-? backend validates  
-? DB persists  
-? tracker UI reloads
-
----
-
-## Job Intake
-
-User submits job URL  
-? backend fetches content  
-? AI extracts structured job data  
-? normalized job stored
-
----
-
-## Scoring
-
-Resume + Job  
-? scoring engine  
-? ATS score and Job Match %
-
----
-
-## Tailoring
-
-Base resume + job  
-? AI suggestions  
-? user reviews changes
-
----
-
-# Current Development Priority
-
-1 Resume Builder stability  
-2 Application Tracker stability  
-3 Manual job URL intake  
-4 Job scoring engine  
-5 Resume tailoring  
-6 Gmail ingestion later
-
----
-
-# Reliability Rule
-
-Every task must first identify which layer is involved:
-
-- frontend
-- backend
-- shared schema
-- persistence
-- AI layer
-
-Prefer minimal fixes over rewrites.
+- shared contract mismatch
+- persistence of nested resume content
