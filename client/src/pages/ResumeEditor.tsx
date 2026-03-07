@@ -49,8 +49,22 @@ export default function ResumeEditor() {
 
   useEffect(() => {
     if (resume && !isDirty) {
-      // Initialize form from DB
-      let content = { ...resume.contentJson };
+      // Check localStorage for newer data (stale data protection)
+      const localStore = JSON.parse(localStorage.getItem('resume-craft-data') || '{}');
+      const localResume = localStore[id as number];
+      
+      let dataToUse = resume;
+      
+      if (localResume && localResume.updatedAt && new Date(localResume.updatedAt) > new Date(resume.updatedAt)) {
+        console.log("Loading newer data from localStorage");
+        dataToUse = {
+          ...resume,
+          ...localResume
+        };
+      }
+
+      // Initialize form
+      let content = { ...dataToUse.contentJson };
       
       // Compatibility mapping for legacy data
       if (typeof content.skills === 'string') {
@@ -67,41 +81,72 @@ export default function ResumeEditor() {
       }
 
       reset({
-        title: resume.title,
-        templateId: resume.templateId,
+        title: dataToUse.title,
+        templateId: dataToUse.templateId,
         contentJson: content
       });
     } else if (!resume && !isLoading && id) {
       // fallback to localStorage if available
-      const local = localStorage.getItem(`resume-craft-data-${id}`);
-      if (local) {
-        reset(JSON.parse(local));
+      const localStore = JSON.parse(localStorage.getItem('resume-craft-data') || '{}');
+      const localResume = localStore[id];
+      if (localResume) {
+        reset(localResume);
       }
     }
   }, [resume, isLoading, reset, id]);
 
-  const formData = watch();
-  const [debouncedData] = useDebounce(formData, 1000);
+  const [debouncedData] = useDebounce(formData, 800);
+
+  // Migration logic for old localStorage keys
+  useEffect(() => {
+    if (!id) return;
+    const oldKey = `resume-craft-data-${id}`;
+    const oldData = localStorage.getItem(oldKey);
+    if (oldData) {
+      const mainStore = JSON.parse(localStorage.getItem('resume-craft-data') || '{}');
+      if (!mainStore[id]) {
+        mainStore[id] = JSON.parse(oldData);
+        localStorage.setItem('resume-craft-data', JSON.stringify(mainStore));
+      }
+      localStorage.removeItem(oldKey);
+    }
+  }, [id]);
 
   // Autosave logic
   useEffect(() => {
     if (isDirty && debouncedData && id) {
       setSaveState('saving');
       
-      // format skills back to array if needed by backend or keep as string. Let's keep as string in DB but render nicely.
+      // Save to localStorage with safety check
       const payloadToSave = {
+        id,
         title: debouncedData.title,
         templateId: debouncedData.templateId,
-        contentJson: debouncedData.contentJson
+        contentJson: debouncedData.contentJson,
+        updatedAt: new Date().toISOString()
       };
 
       updateResume.mutate({ id, ...payloadToSave }, {
-        onSuccess: () => {
+        onSuccess: (data) => {
           setSaveState('saved');
-          localStorage.setItem(`resume-craft-data-${id}`, JSON.stringify(payloadToSave));
+          
+          // Update localStorage after successful backend save
+          const localData = JSON.parse(localStorage.getItem('resume-craft-data') || '{}');
+          localData[id] = {
+            ...payloadToSave,
+            updatedAt: data.updatedAt // Use server timestamp
+          };
+          localStorage.setItem('resume-craft-data', JSON.stringify(localData));
+          
           setTimeout(() => setSaveState('idle'), 2000);
         },
-        onError: () => setSaveState('error')
+        onError: () => {
+          setSaveState('error');
+          // Still save to localStorage as a fallback even if backend fails
+          const localData = JSON.parse(localStorage.getItem('resume-craft-data') || '{}');
+          localData[id] = payloadToSave;
+          localStorage.setItem('resume-craft-data', JSON.stringify(localData));
+        }
       });
     }
   }, [debouncedData, isDirty, id]);
