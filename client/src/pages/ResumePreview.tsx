@@ -14,10 +14,8 @@ export default function ResumePreview() {
   const content = resume.contentJson as any;
   const tpl = resume.templateId;
 
-  // Process skills if it's a string
-  const skillsArray = typeof content.skills === 'string' 
-    ? content.skills.split(',').map((s: string) => s.trim()).filter(Boolean)
-    : content.skills || [];
+  // Normalized structure ensures skills is always an array
+  const skillsArray = Array.isArray(content.skills) ? content.skills : [];
 
   return (
     <div className="min-h-screen bg-neutral-100 flex flex-col items-center pb-20 print:bg-white print:pb-0">

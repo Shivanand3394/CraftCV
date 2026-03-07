@@ -39,7 +39,7 @@ export default function ResumeEditor() {
         summary: "",
         experience: [] as any[],
         education: [] as any[],
-        skills: ""
+        skills: [] as string[]
       }
     }
   });
@@ -50,16 +50,26 @@ export default function ResumeEditor() {
   useEffect(() => {
     if (resume && !isDirty) {
       // Initialize form from DB
-      let parsedSkills = resume.contentJson.skills || "";
-      if (Array.isArray(parsedSkills)) parsedSkills = parsedSkills.join(", ");
+      let content = { ...resume.contentJson };
       
+      // Compatibility mapping for legacy data
+      if (typeof content.skills === 'string') {
+        content.skills = content.skills.split(',').map((s: string) => s.trim()).filter(Boolean);
+      }
+      
+      if (Array.isArray(content.education)) {
+        content.education = content.education.map((edu: any) => {
+          if (!edu.date && (edu.startDate || edu.endDate)) {
+            return { ...edu, date: `${edu.startDate || ''} - ${edu.endDate || ''}`.trim() };
+          }
+          return edu;
+        });
+      }
+
       reset({
         title: resume.title,
         templateId: resume.templateId,
-        contentJson: {
-          ...resume.contentJson,
-          skills: parsedSkills
-        }
+        contentJson: content
       });
     } else if (!resume && !isLoading && id) {
       // fallback to localStorage if available
@@ -310,7 +320,11 @@ export default function ResumeEditor() {
                   <div className="space-y-2">
                     <Label className="text-muted-foreground">List your core skills (comma separated)</Label>
                     <Textarea 
-                      {...register("contentJson.skills")} 
+                      value={Array.isArray(watch("contentJson.skills")) ? (watch("contentJson.skills") as string[]).join(", ") : ""}
+                      onChange={(e) => {
+                        const skills = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
+                        setValue("contentJson.skills", skills, { shouldDirty: true });
+                      }}
                       className="min-h-[80px] rounded-xl text-base" 
                       placeholder="JavaScript, TypeScript, React, Node.js, Project Management" 
                     />
