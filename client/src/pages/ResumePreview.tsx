@@ -2,6 +2,7 @@ import { useRoute, Link } from "wouter";
 import { ArrowLeft, Printer } from "lucide-react";
 import { useResume } from "@/hooks/use-resumes";
 import { Button } from "@/components/ui/button";
+import { getDensityClasses, type LayoutDensity } from "@/lib/density-utils";
 
 export default function ResumePreview() {
   const [, params] = useRoute("/resumes/:id/preview");
@@ -13,6 +14,8 @@ export default function ResumePreview() {
 
   const content = resume.contentJson as any;
   const tpl = resume.templateId;
+  const density = ((resume as any).layoutDensity || "standard") as LayoutDensity;
+  const densityClasses = getDensityClasses(density);
 
   // Normalized structure ensures skills is always an array
   const skillsArray = Array.isArray(content.skills) ? content.skills : [];
@@ -42,7 +45,7 @@ export default function ResumePreview() {
         {/* === TEMPLATE: MODERN === */}
         {tpl === 'modern' && (
           <div className="p-10 md:p-14">
-            <header className="border-b-2 border-neutral-900 pb-6 mb-6">
+            <header className={`border-b-2 border-neutral-900 ${densityClasses.spacing === 'space-y-1' ? 'pb-4 mb-4' : densityClasses.spacing === 'space-y-3' ? 'pb-8 mb-8' : 'pb-6 mb-6'}`}>
               <h1 className="text-4xl font-bold text-neutral-900 tracking-tight">{content.personalInfo?.fullName || 'Your Name'}</h1>
               <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-sm text-neutral-600 font-medium">
                 {content.personalInfo?.email && <span>{content.personalInfo.email}</span>}
@@ -52,15 +55,15 @@ export default function ResumePreview() {
             </header>
 
             {content.summary && (
-              <section className="mb-8">
-                <p className="text-neutral-700 leading-relaxed text-[15px]">{content.summary}</p>
+              <section className={densityClasses.spacing === 'space-y-1' ? 'mb-4' : densityClasses.spacing === 'space-y-3' ? 'mb-8' : 'mb-6'}>
+                <p className={`text-neutral-700 ${densityClasses.lineHeight} ${densityClasses.textSize}`}>{content.summary}</p>
               </section>
             )}
 
             {content.experience?.length > 0 && (
-              <section className="mb-8">
+              <section className={densityClasses.spacing === 'space-y-1' ? 'mb-4' : densityClasses.spacing === 'space-y-3' ? 'mb-8' : 'mb-6'}>
                 <h2 className="text-lg font-bold text-neutral-900 uppercase tracking-widest mb-4">Experience</h2>
-                <div className="space-y-6">
+                <div className={densityClasses.spacing}>
                   {content.experience.map((exp: any, i: number) => (
                     <div key={i}>
                       <div className="flex justify-between items-baseline mb-1">
@@ -78,9 +81,9 @@ export default function ResumePreview() {
             )}
 
             {content.education?.length > 0 && (
-              <section className="mb-8">
+              <section className={densityClasses.spacing === 'space-y-1' ? 'mb-4' : densityClasses.spacing === 'space-y-3' ? 'mb-8' : 'mb-6'}>
                 <h2 className="text-lg font-bold text-neutral-900 uppercase tracking-widest mb-4">Education</h2>
-                <div className="space-y-4">
+                <div className={densityClasses.spacing === 'space-y-1' ? 'space-y-2' : densityClasses.spacing === 'space-y-3' ? 'space-y-5' : 'space-y-4'}>
                   {content.education.map((edu: any, i: number) => (
                     <div key={i} className="flex justify-between items-baseline">
                       <div>
@@ -97,7 +100,7 @@ export default function ResumePreview() {
             {skillsArray.length > 0 && (
               <section>
                 <h2 className="text-lg font-bold text-neutral-900 uppercase tracking-widest mb-4">Skills</h2>
-                <div className="flex flex-wrap gap-2 text-[14.5px] text-neutral-700">
+                <div className={`flex flex-wrap ${densityClasses.spacing === 'space-y-1' ? 'gap-1' : densityClasses.spacing === 'space-y-3' ? 'gap-3' : 'gap-2'} ${densityClasses.textSize} text-neutral-700`}>
                   {skillsArray.map((skill: string, i: number) => (
                     <span key={i} className="bg-neutral-100 px-3 py-1 rounded-md border border-neutral-200">{skill}</span>
                   ))}
