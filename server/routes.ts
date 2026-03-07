@@ -5,23 +5,14 @@ import { api } from "@shared/routes";
 import { z } from "zod";
 import OpenAI from "openai";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENROUTER_API_KEY,
-  baseURL: process.env.OPENROUTER_BASE_URL,
-});
-
-if (!process.env.OPENROUTER_API_KEY) {
-  console.error("Missing OPENROUTER_API_KEY in Replit Secrets");
-}
-
-if (!process.env.OPENROUTER_BASE_URL) {
-  console.error("Missing OPENROUTER_BASE_URL in Replit Secrets");
-}
-
-if (!process.env.OPENROUTER_REWRITE_MODEL) {
-  console.warn(
-    "Missing OPENROUTER_REWRITE_MODEL, falling back to openrouter/free",
-  );
+function getOpenAIClient(): OpenAI {
+  if (!process.env.OPENROUTER_API_KEY) {
+    throw new Error("Missing OPENROUTER_API_KEY in Replit Secrets");
+  }
+  return new OpenAI({
+    apiKey: process.env.OPENROUTER_API_KEY,
+    baseURL: process.env.OPENROUTER_BASE_URL,
+  });
 }
 
 export async function registerRoutes(
@@ -163,7 +154,7 @@ export async function registerRoutes(
         userPrompt += `\n\nContext for this text: ${input.context}`;
       }
 
-      const response = await openai.chat.completions.create({
+      const response = await getOpenAIClient().chat.completions.create({
         model: process.env.OPENROUTER_REWRITE_MODEL || "openrouter/free",
         messages: [
           { role: "system", content: systemPrompt },
@@ -203,7 +194,7 @@ export async function registerRoutes(
       }
       Do not include markdown blocks or any other text.`;
 
-      const response = await openai.chat.completions.create({
+      const response = await getOpenAIClient().chat.completions.create({
         model: process.env.OPENROUTER_REWRITE_MODEL || "openrouter/free",
         messages: [
           { role: "system", content: systemPrompt },
