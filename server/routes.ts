@@ -4,6 +4,8 @@ import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import OpenAI from "openai";
+import devConsoleRouter from "./routes/dev-console";
+
 
 function getOpenAIClient(): OpenAI {
   if (!process.env.OPENROUTER_API_KEY) {
@@ -20,7 +22,7 @@ export async function registerRoutes(
   app: Express,
 ): Promise<Server> {
   // -- Resumes --
-
+  app.use("/api/dev-console", devConsoleRouter);
   app.get(api.resumes.list.path, async (req, res) => {
     const allResumes = await storage.getResumes();
     res.json(allResumes);

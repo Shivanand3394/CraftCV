@@ -9,14 +9,16 @@ import Dashboard from "@/pages/Dashboard";
 import JobsPage from "@/pages/Jobs";
 import ResumeEditor from "@/pages/ResumeEditor";
 import ResumePreview from "@/pages/ResumePreview";
+import DevConsole from "@/pages/DevConsole";
 
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Dashboard}/>
-      <Route path="/jobs" component={JobsPage}/>
-      <Route path="/resumes/:id/edit" component={ResumeEditor}/>
-      <Route path="/resumes/:id/preview" component={ResumePreview}/>
+      <Route path="/" component={Dashboard} />
+      <Route path="/jobs" component={JobsPage} />
+      <Route path="/resumes/:id/edit" component={ResumeEditor} />
+      <Route path="/resumes/:id/preview" component={ResumePreview} />
+      <Route path="/dev-console" component={DevConsole} />
       <Route component={NotFound} />
     </Switch>
   );
