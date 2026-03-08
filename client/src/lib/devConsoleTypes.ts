@@ -6,6 +6,12 @@ export type DevConsoleContext = {
   repoMap: string;
 };
 
+export type ProposedFileChange = {
+  file: string;
+  summary: string;
+  patch: string;
+};
+
 export type InvestigateResponse = {
   type: "investigate";
   reply: string;
@@ -18,10 +24,20 @@ export type InvestigateResponse = {
 export type PatchProposalResponse = {
   type: "propose-patch";
   reply: string;
+  suspectedRootCause: string;
   filesToChange: string[];
   rationale: string[];
+  proposedChanges: ProposedFileChange[];
   validationSteps: string[];
   risks: string[];
+  safetyVerdict?: "safe" | "risky" | "reject";
+  blockedChanges?: string[];
+  aiSummary?: string;
+};
+
+export type ApplyPatchResponse = {
+  message: string;
+  filesChanged: string[];
 };
 
 export type DevConsoleResult = InvestigateResponse | PatchProposalResponse | null;

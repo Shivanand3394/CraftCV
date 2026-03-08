@@ -1,34 +1,29 @@
-import type { DevConsoleContext } from "../../../../shared/dev-console";
+type PlannerOutput = {
+  affectedLayers: string[];
+  likelyKeywords: string[];
+  nextStep: string;
+};
 
-export function runPlannerAgent(context: DevConsoleContext) {
-  const activeTask = context.activeTask || "";
+export function runPlannerAgent(context: { activeTask: string }): PlannerOutput {
+  const task = context.activeTask.toLowerCase();
 
-  const affectedLayers = [
-    "frontend",
-    "backend",
-    "shared contracts/schema",
-    "persistence",
-  ];
+  const keywords: string[] = [];
 
-  const likelyKeywords = [
-    "resume",
-    "contentJson",
-    "update",
-    "save",
-    "editor",
-    "hook",
-    "patch",
-    "get",
-  ];
-
-  let nextStep = "Inspect likely files across editor state, save payload, update mapping, and reload hydration.";
-  if (!activeTask.toLowerCase().includes("resume")) {
-    nextStep = "Inspect the files most closely related to the active task lifecycle.";
-  }
+  if (task.includes("resume")) keywords.push("resume");
+  if (task.includes("editor")) keywords.push("editor");
+  if (task.includes("persist")) keywords.push("save", "update", "contentJson");
+  if (task.includes("reload")) keywords.push("get", "fetch");
+  if (task.includes("stability")) keywords.push("state", "hydration");
 
   return {
-    affectedLayers,
-    likelyKeywords,
-    nextStep,
+    affectedLayers: [
+      "frontend",
+      "backend",
+      "shared schema",
+      "persistence",
+    ],
+    likelyKeywords: keywords,
+    nextStep:
+      "Inspect resume editor hydration, resume update payload mapping, and resume persistence logic.",
   };
 }

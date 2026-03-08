@@ -1,47 +1,60 @@
 import fs from "fs";
 import path from "path";
 
-const ALLOWED_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".json", ".md"];
+export function scanRepoFiles(rootDir: string): string[] {
+  const results: string[] = [];
 
-function walk(dir: string, files: string[] = []): string[] {
-  if (!fs.existsSync(dir)) return files;
+  function walk(dir: string) {
+    const entries = fs.readdirSync(dir);
 
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const fullPath = path.join(dir, entry.name);
+    for (const entry of entries) {
+      const full = path.join(dir, entry);
+      const stat = fs.statSync(full);
 
-    if (entry.isDirectory()) {
-      if (["node_modules", ".git", "dist", "build"].includes(entry.name)) continue;
-      walk(fullPath, files);
-    } else {
-      const ext = path.extname(entry.name).toLowerCase();
-      if (ALLOWED_EXTENSIONS.includes(ext)) {
-        files.push(fullPath);
+      if (stat.isDirectory()) {
+        if (
+          entry === "node_modules" ||
+          entry === ".git" ||
+          entry === "replit_integrations" ||
+          entry === "dist"
+        ) {
+          continue;
+        }
+        walk(full);
+      } else {
+        results.push(full);
       }
     }
   }
 
-  return files;
+  walk(rootDir);
+  return results;
 }
 
-export function searchRepoByKeywords(keywords: string[]): string[] {
-  const root = process.cwd();
-  const searchDirs = ["client", "server", "shared"];
-  const allFiles = searchDirs.flatMap((dir) => walk(path.join(root, dir)));
+export function getRelevantSnippets(filePath: string, keywords: string[], maxSnippets = 3) {
+  try {
+    const content = fs.readFileSync(filePath, "utf8");
+    const lines = content.split("\n");
+    const snippets: string[] = [];
 
-  const hits = new Set<string>();
+    for (let i = 0; i < lines.length; i++) {
+      const lower = lines[i].toLowerCase();
 
-  for (const file of allFiles) {
-    try {
-      const content = fs.readFileSync(file, "utf-8").toLowerCase();
-      for (const keyword of keywords) {
-        if (content.includes(keyword.toLowerCase())) {
-          hits.add(path.relative(root, file));
-        }
+      if (keywords.some((k) => lower.includes(k.toLowerCase()))) {
+        const start = Math.max(0, i - 4);
+        const end = Math.min(lines.length, i + 5);
+        const block = lines
+          .slice(start, end)
+          .map((line, idx) => `${start + idx + 1}: ${line}`)
+          .join("\n");
+
+        snippets.push(block);
+        if (snippets.length >= maxSnippets) break;
       }
-    } catch {
-      continue;
     }
-  }
 
-  return Array.from(hits).slice(0, 20);
+    return snippets;
+  } catch {
+    return [];
+  }
 }

@@ -1,0 +1,1 @@
+Add client-side storage confirmation before save

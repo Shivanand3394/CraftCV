@@ -13,7 +13,7 @@ export function runReviewerAgent(input: ReviewerInput) {
   const reviewNotes = [
     "Patch should stay minimal and focused on the persistence lifecycle.",
     "Avoid broad refactors unrelated to save -> reopen -> refresh.",
-    "Any backend change should preserve existing response shape expectations.",
+    "Backend changes should preserve existing response shape expectations.",
   ];
 
   return {

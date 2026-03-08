@@ -10,8 +10,14 @@ export default function DevConsole() {
     isLoadingContext,
     isInvestigating,
     isProposingPatch,
+    revisionNotes,
+    setRevisionNotes,
+    isRevisingPatch,
+    isApplyingPatch,
     investigate,
     proposePatch,
+    revisePatch,
+    applyPatch,
   } = useDevConsole();
 
   return (
@@ -22,22 +28,36 @@ export default function DevConsole() {
         <p>Loading context...</p>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-1">
-            <ActiveTaskCard activeTask={context?.activeTask || "No active task loaded."} />
-          </div>
 
-          <div className="lg:col-span-1">
-            <ActionPanel
-              onInvestigate={investigate}
-              onProposePatch={() => proposePatch()}
-              isInvestigating={isInvestigating}
-              isProposingPatch={isProposingPatch}
-            />
-          </div>
+          {/* LEFT COLUMN */}
+          <ActiveTaskCard activeTask={context?.activeTask || "No active task loaded."} />
 
-          <div className="lg:col-span-1">
-            <ResultPanel result={result} />
-          </div>
+          {/* CENTER COLUMN */}
+          <ActionPanel
+            onInvestigate={investigate}
+            onProposePatch={() => proposePatch()}
+            onRevisePatch={revisePatch}
+            onApplyPatch={async () => {
+              if (result?.type === "propose-patch") {
+                const applyResult = await applyPatch(result.proposedChanges ?? []);
+                alert(applyResult.message || "Patch applied.");
+              }
+            }}
+            revisionNotes={revisionNotes}
+            setRevisionNotes={setRevisionNotes}
+            isInvestigating={isInvestigating}
+            isProposingPatch={isProposingPatch}
+            isRevisingPatch={isRevisingPatch}
+            isApplyingPatch={isApplyingPatch}
+            applyDisabled={
+              result?.type !== "propose-patch" ||
+              result?.safetyVerdict === "reject"
+            }
+          />
+
+          {/* RIGHT COLUMN */}
+          <ResultPanel result={result} />
+
         </div>
       )}
     </div>
